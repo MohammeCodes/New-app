@@ -854,12 +854,15 @@ Future<pw.ThemeData> _pdfTheme() async {
     final fontData =
         await rootBundle.load('assets/fonts/NotoSansEthiopic-Regular.ttf');
     final ttf = pw.Font.ttf(fontData);
-    return pw.ThemeData.withFont(base: ttf, bold: ttf);
+    return pw.ThemeData.withFont(
+      base: pw.Font.helvetica(),
+      bold: pw.Font.helveticaBold(),
+      fontFallback: [ttf],
+    );
   } catch (_) {
     return pw.ThemeData.base();
   }
 }
-
 Future<pw.MemoryImage?> _pdfLogo() async {
   try {
     final bytes = await rootBundle.load('assets/icon.png');
@@ -868,7 +871,6 @@ Future<pw.MemoryImage?> _pdfLogo() async {
     return null;
   }
 }
-
 Future<void> exportOrdersPdf({
   required AppState app,
   required List<OrderRec> orders,
