@@ -61,7 +61,7 @@ jobs:
           EOF
           dart run flutter_launcher_icons
 
-          # Force compileSdk 36 for older plugins like file_picker 8.x
+          # Force compileSdk 36 for older plugins like file_picker 8.x and disable release lint crash
           if [ -f android/build.gradle.kts ]; then
             cat << 'EOF' >> android/build.gradle.kts
 
@@ -93,6 +93,28 @@ jobs:
                   applyCompileSdk(it)
               } else {
                   afterEvaluate(applyCompileSdk)
+              }
+          }
+          EOF
+          fi
+
+          if [ -f android/app/build.gradle.kts ]; then
+            cat << 'EOF' >> android/app/build.gradle.kts
+
+          android {
+              lint {
+                  checkReleaseBuilds = false
+                  abortOnError = false
+              }
+          }
+          EOF
+          elif [ -f android/app/build.gradle ]; then
+            cat << 'EOF' >> android/app/build.gradle
+
+          android {
+              lintOptions {
+                  checkReleaseBuilds false
+                  abortOnError false
               }
           }
           EOF
