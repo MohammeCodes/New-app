@@ -60,6 +60,34 @@ jobs:
             min_sdk_android: 21
           EOF
           dart run flutter_launcher_icons
+
+          # Force compileSdk 36 for older plugins like file_picker 8.x
+          if [ -f android/build.gradle.kts ]; then
+            cat << 'EOF' >> android/build.gradle.kts
+
+          subprojects {
+              afterEvaluate {
+                  extensions.findByType<com.android.build.gradle.BaseExtension>()?.apply {
+                      compileSdkVersion(36)
+                  }
+              }
+          }
+          EOF
+          elif [ -f android/build.gradle ]; then
+            cat << 'EOF' >> android/build.gradle
+
+          subprojects {
+              afterEvaluate {
+                  if (project.hasProperty("android")) {
+                      android {
+                          compileSdkVersion 36
+                      }
+                  }
+              }
+          }
+          EOF
+          fi
+
           flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols
 
       - name: Upload Split APKs
