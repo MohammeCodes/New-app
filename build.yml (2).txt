@@ -1,0 +1,69 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Scaffold and Build Flutter APK
+        run: |
+          flutter create --org com.coolday --project-name stock_dispatch_app app_scaffold
+          cp main.dart app_scaffold/lib/main.dart
+          mkdir -p app_scaffold/assets/fonts
+          cp icon.png app_scaffold/assets/icon.png
+          curl -fsSL "https://github.com/googlefonts/noto-fonts/raw/main/hinted/ttf/NotoSansEthiopic/NotoSansEthiopic-Regular.ttf" \
+            -o app_scaffold/assets/fonts/NotoSansEthiopic-Regular.ttf
+          cd app_scaffold
+          sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="[^"]*"/android:label="Cool Day Store"/' android/app/src/main/AndroidManifest.xml
+          cat << 'EOF' >> pubspec.yaml
+
+          # Registered assets added by workflow
+          EOF
+          python3 -c '
+          with open("pubspec.yaml", "r") as f:
+              txt = f.read()
+          asset_block = "\n  assets:\n    - assets/icon.png\n    - assets/fonts/NotoSansEthiopic-Regular.ttf\n"
+          if "assets/icon.png" not in txt:
+              txt = txt.replace("uses-material-design: true", "uses-material-design: true" + asset_block, 1)
+          with open("pubspec.yaml", "w") as f:
+              f.write(txt)
+          '
+          flutter pub add http intl "csv:^6.0.0" file_picker excel pdf printing image_picker share_plus path_provider
+          flutter pub add --dev flutter_launcher_icons
+          cat << 'EOF' > flutter_launcher_icons.yaml
+          flutter_launcher_icons:
+            android: true
+            ios: false
+            image_path: "assets/icon.png"
+            min_sdk_android: 21
+          EOF
+          dart run flutter_launcher_icons
+          flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols
+
+      - name: Upload Split APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cool-Day-Store-Order-${{ github.run_number }}
+          path: app_scaffold/build/app/outputs/flutter-apk/*-release.apk
