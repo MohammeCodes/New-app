@@ -66,10 +66,15 @@ jobs:
             cat << 'EOF' >> android/build.gradle.kts
 
           subprojects {
-              afterEvaluate {
+              val applyCompileSdk = Action<Project> {
                   extensions.findByType<com.android.build.gradle.BaseExtension>()?.apply {
                       compileSdkVersion(36)
                   }
+              }
+              if (state.executed) {
+                  applyCompileSdk.execute(this)
+              } else {
+                  afterEvaluate(applyCompileSdk)
               }
           }
           EOF
@@ -77,12 +82,17 @@ jobs:
             cat << 'EOF' >> android/build.gradle
 
           subprojects {
-              afterEvaluate {
-                  if (project.hasProperty("android")) {
-                      android {
+              def applyCompileSdk = { proj ->
+                  if (proj.hasProperty("android")) {
+                      proj.android {
                           compileSdkVersion 36
                       }
                   }
+              }
+              if (state.executed) {
+                  applyCompileSdk(it)
+              } else {
+                  afterEvaluate(applyCompileSdk)
               }
           }
           EOF
