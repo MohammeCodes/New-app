@@ -39,6 +39,12 @@ jobs:
           if [ -f assets/icon.png ]; then cp assets/icon.png app_scaffold/assets/icon.png; fi
           if [ -f icon.png ]; then cp icon.png app_scaffold/assets/icon.png; fi
           cp assets/fonts/NotoSansEthiopic-Regular.ttf app_scaffold/assets/fonts/NotoSansEthiopic-Regular.ttf
+          # Disable Android Lint for release build so LintDriver crash doesn't stop APK
+          if [ -f app_scaffold/android/app/build.gradle.kts ]; then
+            printf '\nandroid { lint { checkReleaseBuilds = false; abortOnError = false } }\n' >> app_scaffold/android/app/build.gradle.kts
+          elif [ -f app_scaffold/android/app/build.gradle ]; then
+            printf '\nandroid { lintOptions { checkReleaseBuilds false; abortOnError false } }\n' >> app_scaffold/android/app/build.gradle
+          fi
 
       - name: Install dependencies & Build APK
         working-directory: app_scaffold
