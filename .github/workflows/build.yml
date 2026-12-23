@@ -62,13 +62,16 @@ jobs:
           EOF
           dart run flutter_launcher_icons
 
-      - name: Build APK
+      - name: Build Split APKs (64-bit, 32-bit, x86_64)
         working-directory: app_scaffold
         run: |
-          flutter build apk --release
+          flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols
 
-      - name: Upload APK artifact
+      - name: Upload All APKs as Zip
         uses: actions/upload-artifact@v4
         with:
-          name: cool-day-store-order-apk
-          path: app_scaffold/build/app/outputs/flutter-apk/app-release.apk
+          name: cool-day-store-all-apks
+          path: |
+            app_scaffold/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            app_scaffold/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            app_scaffold/build/app/outputs/flutter-apk/app-x86_64-release.apk
