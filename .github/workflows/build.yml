@@ -32,24 +32,39 @@ jobs:
 
       - name: Scaffold Flutter project and copy files
         run: |
-          flutter create -t app app_scaffold
+          flutter create -t app --org com.coolday.store app_scaffold
           cp lib/main.dart app_scaffold/lib/main.dart
           cp pubspec.yaml app_scaffold/pubspec.yaml
           mkdir -p app_scaffold/assets/fonts
           if [ -f assets/icon.png ]; then cp assets/icon.png app_scaffold/assets/icon.png; fi
           if [ -f icon.png ]; then cp icon.png app_scaffold/assets/icon.png; fi
           cp assets/fonts/NotoSansEthiopic-Regular.ttf app_scaffold/assets/fonts/NotoSansEthiopic-Regular.ttf
-          # Disable Android Lint for release build so LintDriver crash doesn't stop APK
+          # Change Android App Name to "Cool Day Store"
+          sed -i 's/android:label="app_scaffold"/android:label="Cool Day Store"/g' app_scaffold/android/app/src/main/AndroidManifest.xml
+          # Disable Android Lint for release build
           if [ -f app_scaffold/android/app/build.gradle.kts ]; then
             printf '\nandroid { lint { checkReleaseBuilds = false; abortOnError = false } }\n' >> app_scaffold/android/app/build.gradle.kts
           elif [ -f app_scaffold/android/app/build.gradle ]; then
             printf '\nandroid { lintOptions { checkReleaseBuilds false; abortOnError false } }\n' >> app_scaffold/android/app/build.gradle
           fi
 
-      - name: Install dependencies & Build APK
+      - name: Generate App Launcher Icon
         working-directory: app_scaffold
         run: |
           flutter pub get
+          flutter pub add --dev flutter_launcher_icons
+          cat << 'EOF' >> pubspec.yaml
+
+          flutter_launcher_icons:
+            android: true
+            ios: false
+            image_path: "assets/icon.png"
+          EOF
+          dart run flutter_launcher_icons
+
+      - name: Build APK
+        working-directory: app_scaffold
+        run: |
           flutter build apk --release
 
       - name: Upload APK artifact
